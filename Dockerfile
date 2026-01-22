@@ -1,46 +1,57 @@
 FROM runpod/worker-comfyui:5.5.1-base
 
-# Установка кастомных нод в одном RUN для лучшего кеширования
+# Установка всех кастомных нод в одном RUN для лучшего кеширования
 RUN comfy node install --exit-on-fail https://github.com/chflame163/ComfyUI_LayerStyle_Advance.git --mode remote && \
     comfy node install --exit-on-fail https://github.com/1038lab/ComfyUI-QwenVL.git --mode remote
 
 # Загрузка всех моделей в одном RUN для лучшего кеширования
-# Base Model (high / low noise) -> ComfyUI/models/unet
-RUN comfy model download --url "BASE_MODEL_HIGH_URL" \
+RUN \
+    #######################################################################
+    # Base Model (high / low noise) -> ComfyUI/models/unet
+    #######################################################################
+    comfy model download --url "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/Wan2.1-Unet-High.safetensors" \
         --relative-path models/unet \
-        --filename BASE_MODEL_HIGH_FILENAME && \
-    comfy model download --url "BASE_MODEL_LOW_URL" \
+        --filename Wan2.1-Unet-High.safetensors && \
+    comfy model download --url "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/Wan2.1-Unet-Low.safetensors" \
         --relative-path models/unet \
-        --filename BASE_MODEL_LOW_FILENAME && \
+        --filename Wan2.1-Unet-Low.safetensors && \
 
-    # CLIP (Text Encoder) -> ComfyUI/models/text_encoders
-    comfy model download --url "TEXT_ENCODER_1_URL" \
+    #######################################################################
+    # CLIP (Text Encoders) -> ComfyUI/models/text_encoders
+    # (берём два основных файла из split_files/text_encoders)
+    #######################################################################
+    comfy model download --url "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/text_encoder_1.safetensors" \
         --relative-path models/text_encoders \
-        --filename TEXT_ENCODER_1_FILENAME && \
-    comfy model download --url "TEXT_ENCODER_2_URL" \
+        --filename Wan2.1-text_encoder_1.safetensors && \
+    comfy model download --url "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/text_encoder_2.safetensors" \
         --relative-path models/text_encoders \
-        --filename TEXT_ENCODER_2_FILENAME && \
+        --filename Wan2.1-text_encoder_2.safetensors && \
 
+    #######################################################################
     # VAE -> ComfyUI/models/vae
-    comfy model download --url "VAE_MODEL_URL" \
+    #######################################################################
+    comfy model download --url "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/vae.safetensors" \
         --relative-path models/vae \
-        --filename VAE_MODEL_FILENAME && \
+        --filename Wan2.1-vae.safetensors && \
 
+    #######################################################################
     # Clip Vision -> ComfyUI/models/clip_vision
-    comfy model download --url "CLIP_VISION_MODEL_URL" \
+    #######################################################################
+    comfy model download --url "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/clip_vision/clip_vision.safetensors" \
         --relative-path models/clip_vision \
-        --filename CLIP_VISION_MODEL_FILENAME && \
+        --filename Wan2.1-clip_vision.safetensors && \
 
-    # Qwen3 VL модели -> ComfyUI/models/qwen3_vl (создадим поддиректорию)
+    #######################################################################
+    # Uncensored Qwen3 VL модели -> ComfyUI/models/qwen3_vl
+    # (берём две основные версии как пример, можешь добавить больше)
+    #######################################################################
     mkdir -p /comfyui/models/qwen3_vl && \
-    comfy model download --url "QWEN3_VL_MODEL_1_URL" \
+    comfy model download --url "https://huggingface.co/prithivMLmods/Qwen3-VL-8B-Uncensored-GGUF/resolve/main/Qwen3-VL-8B-Uncensored-Q4_K_M.gguf" \
         --relative-path models/qwen3_vl \
-        --filename QWEN3_VL_MODEL_1_FILENAME && \
-    comfy model download --url "QWEN3_VL_MODEL_2_URL" \
+        --filename Qwen3-VL-8B-Uncensored-Q4_K_M.gguf && \
+    comfy model download --url "https://huggingface.co/prithivMLmods/Qwen3-VL-2B-Uncensored-GGUF/resolve/main/Qwen3-VL-2B-Uncensored-Q4_K_M.gguf" \
         --relative-path models/qwen3_vl \
-        --filename QWEN3_VL_MODEL_2_FILENAME
-
-# (при необходимости добавьте ещё comfy model download для других Qwen3 VL моделей)
+        --filename Qwen3-VL-2B-Uncensored-Q4_K_M.gguf
 
 # Опционально: очистка кеша для уменьшения размера образа
 RUN apt-get clean && \
